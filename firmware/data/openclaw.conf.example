@@ -1,0 +1,14 @@
+[wifi]
+wifi.ssid=YourWiFiName
+wifi.password=YourWiFiPassword
+
+[gateway]
+gateway.host=your-gateway.example.com
+gateway.port=443
+gateway.path=/
+gateway.ssl=true
+gateway.token=your-token-here
+
+[device]
+device.id=cardputer-001
+device.name=My Cardputer

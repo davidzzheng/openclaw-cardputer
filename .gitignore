@@ -1,0 +1,61 @@
+# PlatformIO build artifacts
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Build outputs
+build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Firmware config (contains sensitive data)
+firmware/data/openclaw.conf
+firmware/data/config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# AI agent context (not for open-source)
+AGENTS.md
+
+# Code editor / AI tool artifacts
+.opencode/
+CLAUDE.md
+.claude/
+
+# Unused modular components (kept locally for reference)
+firmware/unused/

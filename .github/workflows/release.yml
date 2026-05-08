@@ -1,0 +1,111 @@
+name: Build and Release Firmware
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        
+    - name: Install PlatformIO
+      run: |
+        python -m pip install --upgrade pip
+        pip install platformio esptool
+        
+    - name: Build firmware (standard)
+      run: |
+        cd firmware
+        pio run -e cardputer-release
+        
+    - name: Build firmware (M5Launcher)
+      run: |
+        cd firmware
+        pio run -e cardputer-m5launcher
+        
+    - name: Create merged binary for M5Launcher
+      run: |
+        cd firmware
+        esptool.py --chip esp32s3 merge_bin \
+          -o .pio/build/cardputer-m5launcher/OpenClaw-Cardputer-M5Launcher.bin \
+          --flash_mode dio \
+          --flash_size 16MB \
+          --flash_freq 80m \
+          0x0 ~/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/bin/bootloader_qio_80m.bin \
+          0x8000 .pio/build/cardputer-m5launcher/partitions.bin \
+          0x10000 .pio/build/cardputer-m5launcher/firmware.bin
+          
+    - name: Prepare release assets
+      run: |
+        mkdir -p release
+        cp firmware/.pio/build/cardputer-release/firmware.bin release/OpenClaw-Cardputer-firmware.bin
+        cp firmware/.pio/build/cardputer-m5launcher/OpenClaw-Cardputer-M5Launcher.bin release/
+        cp firmware/data/openclaw.conf.example release/openclaw.conf.example
+        
+    - name: Get version
+      id: get_version
+      run: |
+        if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+        else
+          echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        fi
+        
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ steps.get_version.outputs.VERSION }}
+        name: OpenClaw Cardputer ${{ steps.get_version.outputs.VERSION }}
+        body: |
+          ## Installation
+          
+          ### M5Launcher (Recommended)
+          1. Install [M5Launcher](https://github.com/bmorcelli/Launcher) on your Cardputer
+          2. Download `OpenClaw-Cardputer-M5Launcher.bin`
+          3. Copy to SD card and flash via M5Launcher
+          
+          ### USB Flash
+          1. Install PlatformIO: `pip install platformio`
+          2. `pio run --target upload -e cardputer-release`
+          
+          ## Configuration
+          
+          Create `openclaw.conf` on a microSD card:
+          ```ini
+          [wifi]
+          wifi.ssid=YourWiFiName
+          wifi.password=YourWiFiPassword
+          
+          [gateway]
+          gateway.host=your-gateway.example.com
+          gateway.port=443
+          gateway.token=your-token-here
+          
+          [device]
+          device.name=MyCardputer
+          ```
+          
+          Insert SD card and boot. Done.
+          
+      files: |
+        release/OpenClaw-Cardputer-firmware.bin
+        release/OpenClaw-Cardputer-M5Launcher.bin
+        release/openclaw.conf.example
+      draft: false
+      prerelease: false
